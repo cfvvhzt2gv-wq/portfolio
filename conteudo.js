@@ -17,6 +17,8 @@
   2. Na lista "faixas" da categoria, copia um bloco { ... } inteiro, cola-o a seguir (com uma vírgula
      entre blocos) e muda os textos e o nome do ficheiro.
   Na mistura e masterização cada trabalho tem dois ficheiros: "antes" e "depois".
+  No áudio cinematográfico uma faixa pode ser um vídeo: "video" (MP4, até 25 MB) e "capa" (imagem, opcional),
+  os dois dentro de audio/cinematografico/.
 
   Em cada faixa só o título e o(s) ficheiro(s) são obrigatórios.
   Uma categoria sem faixas não aparece no site.
@@ -64,7 +66,12 @@ window.CONTEUDO = {
     },
     cinematografico: {
       faixas: [
-        { titulo: "Mixed Feelings", ficheiro: "audio/cinematografico/mixed-feelings.mp3" },
+        {
+          titulo: "(Sound Design) Akira - 1988",
+          video: "audio/cinematografico/akira-sound-design.mp4",
+          capa: "audio/cinematografico/akira-sound-design.jpg",
+        },
+        { titulo: "(Film Scoring) Mixed Feelings", ficheiro: "audio/cinematografico/mixed-feelings.mp3" },
       ],
     },
   },

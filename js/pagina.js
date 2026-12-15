@@ -9,7 +9,7 @@
   const CATEGORIAS = [
     { id: 'instrumentais', nome: 'Instrumentais', unidade: ['faixa', 'faixas'], detalhes: ['genero', 'ano'], antesDepois: false },
     { id: 'mistura', nome: 'Mistura e masterização', unidade: ['trabalho', 'trabalhos'], detalhes: ['servico', 'ano'], antesDepois: true },
-    { id: 'cinematografico', nome: 'Áudio cinematográfico', unidade: ['projeto', 'projetos'], detalhes: ['tipo', 'ano'], antesDepois: false },
+    { id: 'cinematografico', nome: 'Áudio cinematográfico', unidade: ['projeto', 'projetos'], detalhes: ['tipo', 'ano'], antesDepois: false, video: true },
   ];
   const TOPICOS_SOBRE = [['daws', 'DAWs'], ['formacao', 'Formação'], ['tecnicas', 'Técnicas']];
 
@@ -29,6 +29,9 @@
       const antes = comoTexto(bruta.antes), depois = comoTexto(bruta.depois), artista = comoTexto(bruta.artista);
       return antes && depois ? { titulo: artista ? `${artista} — ${titulo}` : titulo, detalhes, url: depois, urlAntes: antes } : null;
     }
+    // Uma faixa de vídeo (só no áudio cinematográfico): toca no seu próprio leitor de vídeo, com a capa opcional.
+    const video = def.video ? comoTexto(bruta.video) : '';
+    if (video) return { titulo, detalhes, url: null, urlAntes: null, video, capa: comoTexto(bruta.capa) || null };
     const ficheiro = comoTexto(bruta.ficheiro);
     return ficheiro ? { titulo, detalhes, url: ficheiro, urlAntes: null } : null;
   }
@@ -123,7 +126,23 @@
     return no(doc, 'div', { classe: 'antes-depois', role: 'group', 'aria-label': 'Comparar versões' }, botao('antes', 'Antes'), botao('depois', 'Depois'));
   }
 
+  // Faixa de vídeo: o título por cima e o vídeo por baixo, com a capa e um botão de play ao centro. Os controlos do browser só aparecem
+  // depois do primeiro play (até lá a capa fica limpa); playsinline para o iPhone não abrir o vídeo em ecrã inteiro sozinho.
+  function montarFaixaVideo(doc, faixa) {
+    const atributos = { src: faixa.video, preload: 'metadata', playsinline: '', 'webkit-playsinline': '' };
+    if (faixa.capa) atributos.poster = faixa.capa;
+    return no(doc, 'article', { classe: 'faixa faixa-video', 'data-faixa': faixa.id },
+      no(doc, 'div', { classe: 'linha' },
+        no(doc, 'div', { classe: 'titulo' },
+          no(doc, 'div', { classe: 'nome', texto: faixa.titulo }),
+          faixa.detalhes && no(doc, 'div', { classe: 'detalhes', texto: faixa.detalhes }))),
+      no(doc, 'div', { classe: 'video' },
+        no(doc, 'video', atributos),
+        no(doc, 'button', { classe: 'play play-video', type: 'button', 'aria-label': `Ver ${faixa.titulo}` }, icone(doc, 'play'))));
+  }
+
   function montarFaixa(doc, faixa) {
+    if (faixa.video) return montarFaixaVideo(doc, faixa);
     return no(doc, 'article', { classe: 'faixa', 'data-faixa': faixa.id, 'data-estado': 'parada' },
       no(doc, 'div', { classe: 'linha' },
         no(doc, 'button', { classe: 'play', type: 'button', 'aria-label': `Ouvir ${faixa.titulo}` }, icone(doc, 'play')),
@@ -412,8 +431,11 @@
       leitor.retomar();
       iniciarCiclo();
     }
+    // Um som de cada vez: tocar áudio pára os vídeos, e um vídeo a começar põe o áudio em pausa (ver «Vídeos», no arranque).
+    const pararVideos = () => { for (const v of doc.querySelectorAll('.faixa-video video')) if (!v.paused) v.pause(); };
     function aoClicarPlay(c) {
       if (c.estado === 'indisponivel') return;
+      if (c.estado !== 'a-tocar') pararVideos();
       if (ativa !== c) tocarNova(c);
       else if (c.estado === 'a-tocar') pausar(c);
       else retomar(c);
@@ -527,11 +549,31 @@
       }
     }
 
+    // ---- Vídeos ----
+
+    // O botão de play sobre a capa arranca o vídeo e dá lugar aos controlos do browser. Quando um vídeo começa, a faixa de áudio que
+    // estiver a tocar fica em pausa e os outros vídeos param.
+    function ligarVideo(art) {
+      const video = art.querySelector('video'), botao = art.querySelector('.play-video');
+      botao.addEventListener('click', () => {
+        video.controls = true;
+        art.setAttribute('data-iniciado', '');
+        Promise.resolve(video.play()).catch(() => {});
+      });
+      video.addEventListener('play', () => {
+        video.controls = true;
+        art.setAttribute('data-iniciado', '');
+        if (ativa && ativa.estado === 'a-tocar') pausar(ativa);
+        for (const v of doc.querySelectorAll('.faixa-video video')) if (v !== video && !v.paused) v.pause();
+      });
+    }
+
     // ---- Arranque ----
 
     for (const categoria of modelo.categorias) {
       for (const def of categoria.faixas) {
         const art = doc.querySelector(`[data-faixa="${def.id}"]`);
+        if (def.video) { ligarVideo(art); continue; }
         const c = {
           def, art, titulo: def.titulo, play: art.querySelector('.play'), tempo: art.querySelector('.tempo'), botoes: [...art.querySelectorAll('[data-versao]')],
           estado: 'parada', versao: 'depois', ondas: { antes: null, depois: null }, duracao: null, painel: null, arrasto: null,

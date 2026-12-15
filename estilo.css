@@ -85,6 +85,15 @@ h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 48px; li
 }
 .antes-depois button[aria-pressed="true"] { background-color: var(--texto); color: var(--fundo); }
 
+/* ---- Faixa de vídeo: título por cima, vídeo 16:9 por baixo, play ao centro da capa até ao primeiro play ---- */
+.faixa-video .linha { padding-bottom: 14px; }
+.video { position: relative; margin-bottom: 26px; aspect-ratio: 16 / 9; background: var(--texto); }
+.video video { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--texto); }
+.play-video { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-color: var(--fundo); }
+.play-video svg { width: 18px; height: 18px; }
+.play-video:hover { background: var(--texto); color: var(--fundo); }
+.faixa-video[data-iniciado] .play-video { display: none; }
+
 /* ---- Painel de instrumentos (faixa ativa) ---- */
 .painel { display: grid; gap: 18px; padding: 2px 0 26px; }
 .painel > * { min-width: 0; }

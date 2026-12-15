@@ -60,13 +60,17 @@ function validarCategorias(conteudo, problemas) {
     lista.forEach((bruta, i) => {
       const faixa = objeto(bruta);
       faixas++;
-      const campos = ['titulo', ...(FICHEIROS[chave] || ['ficheiro'])];
+      // No áudio cinematográfico uma faixa pode ser um vídeo (com uma capa opcional) em vez de um MP3.
+      const comVideo = chave === 'cinematografico' && textoPreenchido(faixa.video);
+      const campos = ['titulo', ...(comVideo ? ['video'] : FICHEIROS[chave] || ['ficheiro'])];
       for (const campo of campos) {
         if (!textoPreenchido(faixa[campo])) problemas.push(`Falta o campo «${campo}» na faixa ${i + 1} de «${chave}».`);
       }
+      const titulo = textoPreenchido(faixa.titulo) ? faixa.titulo.trim() : `faixa ${i + 1}`;
       for (const campo of campos.slice(1)) {
-        if (textoPreenchido(faixa[campo])) ficheiros.push({ caminho: faixa[campo].trim(), titulo: textoPreenchido(faixa.titulo) ? faixa.titulo.trim() : `faixa ${i + 1}` });
+        if (textoPreenchido(faixa[campo])) ficheiros.push({ caminho: faixa[campo].trim(), titulo, tipo: campo === 'video' ? 'video' : 'mp3' });
       }
+      if (comVideo && textoPreenchido(faixa.capa)) ficheiros.push({ caminho: faixa.capa.trim(), titulo, tipo: 'capa' });
     });
   }
   return { ficheiros, faixas };
@@ -75,23 +79,29 @@ function validarCategorias(conteudo, problemas) {
 const eMarcador = (texto) => texto.startsWith('[') && texto.endsWith(']');
 
 // O que está errado num caminho de áudio, ou null. O site publicado só leva a pasta audio/, e o endereço do MP3 é o próprio caminho.
-function defeitoDoCaminho(caminho) {
-  if (!caminho.startsWith('audio/')) return 'o MP3 tem de estar dentro da pasta audio/ e o caminho tem de começar por «audio/»';
+const EXTENSOES = {
+  mp3: [/\.mp3$/i, 'tem de ser um ficheiro .mp3, dentro da pasta audio/'],
+  video: [/\.mp4$/i, 'o vídeo tem de ser um ficheiro .mp4, dentro da pasta audio/'],
+  capa: [/\.(jpe?g|png|webp)$/i, 'a capa tem de ser uma imagem .jpg, .png ou .webp, dentro da pasta audio/'],
+};
+function defeitoDoCaminho(caminho, tipo = 'mp3') {
+  if (!caminho.startsWith('audio/')) return 'o ficheiro tem de estar dentro da pasta audio/ e o caminho tem de começar por «audio/»';
   if (/\.\.|[\\#?%]/.test(caminho)) return 'o caminho não pode ter «..», «\\», «#», «?» nem «%» (renomeia o ficheiro, só com letras, números e hífenes)';
-  if (!/\.mp3$/i.test(caminho)) return 'tem de ser um ficheiro .mp3, dentro da pasta audio/';
+  const [extensao, aviso] = EXTENSOES[tipo] || EXTENSOES.mp3;
+  if (!extensao.test(caminho)) return aviso;
   return null;
 }
 
 // Confirma que cada ficheiro indicado fica na pasta audio/ e existe (os que ainda são marcadores já foram assinalados).
 function verificarFicheiros(raiz, ficheiros, problemas) {
-  for (const { caminho, titulo } of ficheiros) {
+  for (const { caminho, titulo, tipo } of ficheiros) {
     if (eMarcador(caminho)) continue;
-    const quem = `«${caminho}» (faixa «${titulo}»)`, defeito = defeitoDoCaminho(caminho);
+    const quem = `«${caminho}» (faixa «${titulo}»)`, defeito = defeitoDoCaminho(caminho, tipo);
     if (defeito) { problemas.push(`O ficheiro ${quem}: ${defeito}.`); continue; }
     let info = null;
     try { info = fs.statSync(path.join(raiz, caminho)); } catch { /* não existe */ }
     if (!info) problemas.push(`Falta o ficheiro «${caminho}» (faixa «${titulo}»).`);
-    else if (!info.isFile()) problemas.push(`O ficheiro ${quem}: é uma pasta, não um MP3; o MP3 tem de estar dentro da pasta audio/.`);
+    else if (!info.isFile()) problemas.push(`O ficheiro ${quem}: é uma pasta, não um ficheiro; o ficheiro tem de estar dentro da pasta audio/.`);
   }
 }
 
