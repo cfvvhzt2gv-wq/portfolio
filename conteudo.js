@@ -39,7 +39,7 @@ window.CONTEUDO = {
     instrumentais: {
       faixas: [
         { titulo: "Carpe Diem", ficheiro: "audio/instrumentais/carpe diem.mp3" },
-        { titulo: "Grau", ficheiro: "audio/instrumentais/grau.mp3" },
+        { titulo: "Mantra", ficheiro: "audio/instrumentais/mantra.mp3" },
         { titulo: "MDV", ficheiro: "audio/instrumentais/mdv.mp3" },
         { titulo: "Xkzito", ficheiro: "audio/instrumentais/xkzito.mp3" },
       ],
