@@ -40,8 +40,10 @@ h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 48px; li
 /* ---- Cabeçalho ---- */
 .cabecalho { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 20px 0; }
 .nome-site { display: inline-flex; align-items: center; min-width: var(--alvo); min-height: var(--alvo); padding: 8px 0; font-family: var(--serif); font-size: 26px; text-decoration: none; }
-.cabecalho nav { display: flex; flex-wrap: wrap; gap: 0 28px; font-size: 14px; }
+.cabecalho nav { display: flex; flex-wrap: wrap; gap: 0 28px; margin-left: auto; font-size: 14px; }
 .cabecalho nav a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--alvo); min-height: var(--alvo); text-decoration: none; }
+/* O botão que muda a língua do site. */
+.lingua { min-width: var(--alvo); min-height: var(--alvo); margin-left: 12px; padding: 0 18px; border: 1px solid var(--texto); border-radius: 999px; background: none; color: var(--texto); font-size: 13px; cursor: pointer; }
 
 /* ---- Topo ---- */
 .topo { padding: var(--secao) 0 64px; border-bottom: 1px solid var(--linha-forte); }
@@ -88,7 +90,8 @@ h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 48px; li
 /* «Ver mais», no fim de uma categoria: a mesma cápsula do Antes | Depois. */
 .mais { padding-top: 24px; border-top: 1px solid var(--linha); }
 .ver-mais { display: inline-flex; align-items: center; justify-content: center; min-height: var(--alvo); padding: 0 24px; border: 1px solid var(--texto); border-radius: 999px; font-size: 13px; text-decoration: none; }
-.ver-mais:hover { background: var(--texto); color: var(--fundo); }
+/* Só com rato: num ecrã tátil, o botão ficava preto depois do toque. */
+@media (hover: hover) { .ver-mais:hover, .lingua:hover { background: var(--texto); color: var(--fundo); } }
 
 /* ---- Faixa de vídeo: título por cima, vídeo 16:9 por baixo, play ao centro da capa até ao primeiro play ---- */
 .faixa-video .linha { padding-bottom: 14px; }
@@ -138,6 +141,8 @@ h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 48px; li
 
 /* ---- Telemóvel: uma só coluna ---- */
 @media (max-width: 640px) {
+  .cabecalho nav { order: 1; flex-basis: 100%; margin-left: 0; }   /* o nome e o botão da língua ficam na primeira linha, a navegação na segunda */
+  .cabecalho nav a { justify-content: flex-start; }
   #trabalhos, .sobre { grid-template-columns: 1fr; }
   .instrumentos { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .tela { height: 184px; }

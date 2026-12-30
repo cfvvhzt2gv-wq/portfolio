@@ -20,6 +20,10 @@
   No áudio cinematográfico uma faixa pode ser um vídeo: "video" (MP4, até 25 MB) e "capa" (imagem, opcional),
   os dois dentro de audio/cinematografico/.
 
+  Inglês: o botão no topo do site muda tudo para inglês. Para traduzir um texto teu, põe por baixo dele a mesma linha
+  com «Ingles» no nome do campo: titulo → tituloIngles, descricao → descricaoIngles, local → localIngles.
+  Sem essa linha, o texto aparece em português nas duas línguas.
+
   Botão «Ver mais»: numa categoria, "verMais" é o endereço que o botão abre (a começar por https://).
   Para tirar o botão, apaga essa linha; para o pôr noutra categoria, copia-a para lá.
 
@@ -29,6 +33,7 @@
 window.CONTEUDO = {
   nome: "Afonso Duarte",
   local: "Lisboa, Portugal",
+  localIngles: "Lisbon, Portugal",
   contacto: {
     email: "afonsodu03@gmail.com",
     redes: [
@@ -50,14 +55,17 @@ window.CONTEUDO = {
     },
     mistura: {
       descricao: "Projetos feitos no âmbito do curso Técnico de Som na 35mm",
+      descricaoIngles: "Projects made as part of the Sound Technician course at 35mm",
       faixas: [
         {
           titulo: "(Mix e Master) Canção Teste",
+          tituloIngles: "(Mix and Master) Canção Teste",
           antes: "audio/mistura/antes-mistura-e-masterizacao-cancaoteste.mp3",
           depois: "audio/mistura/mistura-e-marsterizacao-cancao-teste.mp3",
         },
         {
           titulo: "(Mix e Master) Kat Wright - By My Side",
+          tituloIngles: "(Mix and Master) Kat Wright - By My Side",
           antes: "audio/mistura/antes-mistura-e-masterizacao-bymyside.mp3",
           depois: "audio/mistura/mistura-e-masterizacao-by-my-side.mp3",
         },

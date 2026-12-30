@@ -1,17 +1,21 @@
 (function (raiz) {
   // Página: transforma o conteúdo (conteudo.js) num modelo, monta o DOM com ele e arranca sozinha.
   // O texto do conteúdo entra no DOM só com createElement e textContent, nunca como HTML.
+  // Um texto pode ser um par { pt, en } (ver lingua.js): o botão do topo troca-os sem remontar a página.
+
+  const Lingua = raiz.Lingua || require('./lingua.js');
+  const { TEXTOS: T, ePar, em, par, frase } = Lingua;
 
   const NS_SVG = 'http://www.w3.org/2000/svg';
   const SEM_TEMPO = '—:—', SEM_VALOR = '—';
 
   // As três categorias, pela ordem em que aparecem. «detalhes» são os campos da linha por baixo do título.
   const CATEGORIAS = [
-    { id: 'instrumentais', nome: 'Instrumentais', unidade: ['faixa', 'faixas'], detalhes: ['genero', 'ano'], antesDepois: false },
-    { id: 'mistura', nome: 'Mistura e masterização', unidade: ['trabalho', 'trabalhos'], detalhes: ['servico', 'ano'], antesDepois: true },
-    { id: 'cinematografico', nome: 'Áudio cinematográfico', unidade: ['projeto', 'projetos'], detalhes: ['tipo', 'ano'], antesDepois: false, video: true },
+    { id: 'instrumentais', nome: T.instrumentais, unidade: ['faixa', 'faixas'], detalhes: ['genero', 'ano'], antesDepois: false },
+    { id: 'mistura', nome: T.mistura, unidade: ['trabalho', 'trabalhos'], detalhes: ['servico', 'ano'], antesDepois: true },
+    { id: 'cinematografico', nome: T.cinematografico, unidade: ['projeto', 'projetos'], detalhes: ['tipo', 'ano'], antesDepois: false, video: true },
   ];
-  const TOPICOS_SOBRE = [['daws', 'DAWs'], ['formacao', 'Formação'], ['tecnicas', 'Técnicas']];
+  const TOPICOS_SOBRE = ['daws', 'formacao', 'tecnicas'];
 
   // ---- Modelo (puro: nunca lança, nunca deixa «undefined») ----
 
@@ -20,17 +24,22 @@
   // Texto sem espaços nas pontas; números valem (o ano pode ser 2026 ou "2026"); o resto é vazio.
   const comoTexto = (v) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
 
+  // O texto de um campo, com a tradução opcional que está ao lado em «<campo>Ingles» (titulo → tituloIngles).
+  const lerTexto = (o, campo) => par(comoTexto(o[campo]), comoTexto(o[`${campo}Ingles`]));
+  // O mesmo para uma lista de textos (tecnicas → tecnicasIngles, pela mesma ordem).
+  const lerLista = (o, campo) => lista(o[campo]).map((v, i) => par(comoTexto(v), comoTexto(lista(o[`${campo}Ingles`])[i]))).filter(Boolean);
+
   // Só ligações web: sem esquema seria um link relativo partido, e javascript: seria perigoso.
   const eLigacaoWeb = (url) => /^https?:\/\//i.test(url);
 
   // A faixa pronta a mostrar, ou null se faltar o título ou algum ficheiro.
   function lerFaixa(def, bruta) {
-    const titulo = comoTexto(bruta.titulo);
+    const titulo = lerTexto(bruta, 'titulo');
     if (!titulo) return null;
-    const detalhes = def.detalhes.map((campo) => comoTexto(bruta[campo])).filter(Boolean).join(' · ');
+    const detalhes = frase((l) => def.detalhes.map((campo) => em(lerTexto(bruta, campo), l)).filter(Boolean).join(' · '));
     if (def.antesDepois) {
-      const antes = comoTexto(bruta.antes), depois = comoTexto(bruta.depois), artista = comoTexto(bruta.artista);
-      return antes && depois ? { titulo: artista ? `${artista} — ${titulo}` : titulo, detalhes, url: depois, urlAntes: antes } : null;
+      const antes = comoTexto(bruta.antes), depois = comoTexto(bruta.depois), artista = lerTexto(bruta, 'artista');
+      return antes && depois ? { titulo: artista ? frase((l) => `${em(artista, l)} — ${em(titulo, l)}`) : titulo, detalhes, url: depois, urlAntes: antes } : null;
     }
     // Uma faixa de vídeo (só no áudio cinematográfico): toca no seu próprio leitor de vídeo, com a capa opcional.
     const video = def.video ? comoTexto(bruta.video) : '';
@@ -49,16 +58,16 @@
     const verMais = comoTexto(bruta.verMais);
     return {
       id: def.id, numero, nome: def.nome, contador: `${faixas.length} ${def.unidade[faixas.length === 1 ? 0 : 1]}`,
-      descricao: comoTexto(bruta.descricao) || null, faixas, verMais: eLigacaoWeb(verMais) ? verMais : null,
+      descricao: lerTexto(bruta, 'descricao') || null, faixas, verMais: eLigacaoWeb(verMais) ? verMais : null,
     };
   }
 
   function lerSobre(bruto) {
     const s = objeto(bruto);
     const sobre = {
-      daws: lista(s.daws).map(comoTexto).filter(Boolean),
-      formacao: lista(s.formacao).map(objeto).map((x) => ({ titulo: comoTexto(x.titulo), periodo: comoTexto(x.periodo) || null })).filter((x) => x.titulo),
-      tecnicas: lista(s.tecnicas).map(comoTexto).filter(Boolean),
+      daws: lerLista(s, 'daws'),
+      formacao: lista(s.formacao).map(objeto).map((x) => ({ titulo: lerTexto(x, 'titulo'), periodo: lerTexto(x, 'periodo') || null })).filter((x) => x.titulo),
+      tecnicas: lerLista(s, 'tecnicas'),
     };
     return sobre.daws.length || sobre.formacao.length || sobre.tecnicas.length ? sobre : null;
   }
@@ -72,7 +81,7 @@
     }
     return {
       nome: comoTexto(c.nome),
-      local: comoTexto(c.local) || null,
+      local: lerTexto(c, 'local') || null,
       email: comoTexto(contacto.email) || null,
       redes: lista(contacto.redes).map(objeto).map((r) => ({ nome: comoTexto(r.nome), url: comoTexto(r.url) })).filter((r) => r.nome && eLigacaoWeb(r.url)),
       categorias,
@@ -103,12 +112,12 @@
 
   // ---- DOM ----
 
-  // Cria um elemento. «texto» e «classe» são atalhos; os outros pares são atributos; os filhos falsos (null, false, '') saltam-se.
+  // Cria um elemento. «texto» e «classe» são atalhos; o resto são atributos; os filhos falsos (null, false, '') saltam-se.
+  // O texto e os atributos podem ser pares { pt, en }.
   function no(doc, etiqueta, props, ...filhos) {
     const e = doc.createElement(etiqueta);
     for (const [chave, valor] of Object.entries(props || {})) {
-      if (chave === 'texto') e.textContent = valor;
-      else e.setAttribute(chave === 'classe' ? 'class' : chave, valor);
+      Lingua.definir(e, chave === 'classe' ? 'class' : chave, valor);
     }
     e.append(...filhos.filter(Boolean));
     return e;
@@ -126,9 +135,12 @@
   }
 
   function montarAntesDepois(doc) {
-    const botao = (versao, rotulo) => no(doc, 'button', { type: 'button', 'data-versao': versao, 'aria-pressed': String(versao === 'depois'), texto: rotulo });
-    return no(doc, 'div', { classe: 'antes-depois', role: 'group', 'aria-label': 'Comparar versões' }, botao('antes', 'Antes'), botao('depois', 'Depois'));
+    const botao = (versao) => no(doc, 'button', { type: 'button', 'data-versao': versao, 'aria-pressed': String(versao === 'depois'), texto: T[versao] });
+    return no(doc, 'div', { classe: 'antes-depois', role: 'group', 'aria-label': T.comparar }, botao('antes'), botao('depois'));
   }
+
+  // «Ouvir X», «Pausar X», «Ver X»: o nome dos botões de play para quem usa um leitor de ecrã.
+  const rotuloPlay = (verbo, titulo) => frase((l) => `${em(verbo, l)} ${em(titulo, l)}`);
 
   // Faixa de vídeo: o título por cima e o vídeo por baixo, com a capa e um botão de play ao centro. Os controlos do browser só aparecem
   // depois do primeiro play (até lá a capa fica limpa); playsinline para o iPhone não abrir o vídeo em ecrã inteiro sozinho.
@@ -142,14 +154,14 @@
           faixa.detalhes && no(doc, 'div', { classe: 'detalhes', texto: faixa.detalhes }))),
       no(doc, 'div', { classe: 'video' },
         no(doc, 'video', atributos),
-        no(doc, 'button', { classe: 'play play-video', type: 'button', 'aria-label': `Ver ${faixa.titulo}` }, icone(doc, 'play'))));
+        no(doc, 'button', { classe: 'play play-video', type: 'button', 'aria-label': rotuloPlay(T.ver, faixa.titulo) }, icone(doc, 'play'))));
   }
 
   function montarFaixa(doc, faixa) {
     if (faixa.video) return montarFaixaVideo(doc, faixa);
     return no(doc, 'article', { classe: 'faixa', 'data-faixa': faixa.id, 'data-estado': 'parada' },
       no(doc, 'div', { classe: 'linha' },
-        no(doc, 'button', { classe: 'play', type: 'button', 'aria-label': `Ouvir ${faixa.titulo}` }, icone(doc, 'play')),
+        no(doc, 'button', { classe: 'play', type: 'button', 'aria-label': rotuloPlay(T.ouvir, faixa.titulo) }, icone(doc, 'play')),
         no(doc, 'div', { classe: 'titulo' },
           no(doc, 'div', { classe: 'nome', texto: faixa.titulo }),
           faixa.detalhes && no(doc, 'div', { classe: 'detalhes', texto: faixa.detalhes })),
@@ -160,7 +172,7 @@
   // O botão «Ver mais» no fim de uma categoria: abre noutro separador, para o site (e o que estiver a tocar) ficar aberto.
   function montarVerMais(doc, c) {
     return no(doc, 'div', { classe: 'mais' },
-      no(doc, 'a', { classe: 'ver-mais', href: c.verMais, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Ver mais: ${c.nome} (abre noutro separador)`, texto: 'Ver mais' }));
+      no(doc, 'a', { classe: 'ver-mais', href: c.verMais, target: '_blank', rel: 'noopener noreferrer', 'aria-label': frase((l) => `${T.verMais[l]}: ${em(c.nome, l)} (${T.outroSeparador[l]})`), texto: T.verMais }));
   }
 
   function montarCategoria(doc, c) {
@@ -173,17 +185,17 @@
   }
 
   function montarSobre(doc, sobre) {
-    const item = (i) => (typeof i === 'string'
+    const item = (i) => (typeof i === 'string' || ePar(i)
       ? no(doc, 'span', { classe: 'item', texto: i })
-      : no(doc, 'span', { classe: 'item' }, i.titulo, i.periodo && no(doc, 'span', { classe: 'periodo', texto: i.periodo })));
-    const topicos = TOPICOS_SOBRE.filter(([chave]) => sobre[chave].length)
-      .map(([chave, rotulo]) => no(doc, 'div', { 'data-topico': chave }, no(doc, 'dt', { texto: rotulo }), no(doc, 'dd', {}, ...sobre[chave].map(item))));
-    return no(doc, 'section', { id: 'sobre' }, no(doc, 'h2', { texto: 'Sobre' }), no(doc, 'dl', { classe: 'sobre' }, ...topicos));
+      : no(doc, 'span', { classe: 'item' }, no(doc, 'span', { texto: i.titulo }), i.periodo && no(doc, 'span', { classe: 'periodo', texto: i.periodo })));
+    const topicos = TOPICOS_SOBRE.filter((chave) => sobre[chave].length)
+      .map((chave) => no(doc, 'div', { 'data-topico': chave }, no(doc, 'dt', { texto: T[chave] }), no(doc, 'dd', {}, ...sobre[chave].map(item))));
+    return no(doc, 'section', { id: 'sobre' }, no(doc, 'h2', { texto: T.sobre }), no(doc, 'dl', { classe: 'sobre' }, ...topicos));
   }
 
   function montarTopo(doc, m) {
     encher(doc.querySelector('.topo-rodape'),
-      m.nome && no(doc, 'p', { classe: 'apresentacao', texto: `por ${m.nome}` }),
+      m.nome && no(doc, 'p', { classe: 'apresentacao', texto: frase((l) => `${T.por[l]} ${m.nome}`) }),
       m.local && no(doc, 'p', { classe: 'local', texto: m.local }));
   }
 
@@ -198,7 +210,7 @@
   function montarContacto(doc, m) {
     const direitos = ['©', new Date().getFullYear(), m.nome].filter(Boolean).join(' ');
     encher(doc.getElementById('contacto'),
-      no(doc, 'p', { id: 'contacto-rotulo', classe: 'rotulo', texto: 'Contacto' }),
+      no(doc, 'p', { id: 'contacto-rotulo', classe: 'rotulo', texto: T.contacto }),
       m.email && no(doc, 'a', { classe: 'email', href: `mailto:${m.email}`, texto: m.email }),
       no(doc, 'div', { classe: 'rodape-linha' },
         m.redes.length > 0 && no(doc, 'div', { classe: 'redes' },
@@ -206,9 +218,19 @@
         no(doc, 'span', { classe: 'direitos', texto: direitos })));
   }
 
+  // Os textos que já vêm no index.html (em português, para quem não tem JavaScript) e o botão da língua, que só existe com ele.
+  function montarCabecalho(doc) {
+    const cabecalho = doc.querySelector('.cabecalho'), [topo1, topo2] = doc.querySelectorAll('.topo h1 span, .topo h1 em');
+    Lingua.definir(topo1, 'texto', T.topo1); Lingua.definir(topo2, 'texto', T.topo2);
+    Lingua.definir(cabecalho.querySelector('nav'), 'aria-label', T.navPrincipal); Lingua.definir(doc.getElementById('trabalhos'), 'aria-label', T.navCategorias);
+    for (const a of cabecalho.querySelectorAll('nav a[href^="#"]')) Lingua.definir(a, 'texto', T[a.getAttribute('href').slice(1)]);
+    cabecalho.append(no(doc, 'button', { classe: 'lingua', type: 'button', lang: T.botaoLang, 'aria-label': T.botaoRotulo, texto: T.botao }));
+  }
+
   function montar(doc, m) {
     const nomeSite = doc.querySelector('.nome-site');
     if (m.nome) nomeSite.textContent = m.nome; else nomeSite.remove();
+    montarCabecalho(doc);
     montarTopo(doc, m);
     montarIndice(doc, m.categorias);
     encher(doc.getElementById('secoes'), ...m.categorias.map((c) => montarCategoria(doc, c)), m.sobre && montarSobre(doc, m.sobre));
@@ -219,9 +241,8 @@
 
   // ---- Painel de instrumentos ----
 
-  const LEITURAS = [['nivel', 'Nível'], ['pico', 'Pico'], ['rms', 'RMS'], ['lufs', 'LUFS'], ['correlacao', 'Correlação']];
-  const INSTRUMENTOS = [['espectro', 'Espectro'], ['estereo', 'Campo estéreo']];
-  const INDISPONIVEL = 'Indisponível';
+  const LEITURAS = ['nivel', 'pico', 'rms', 'lufs', 'correlacao'];
+  const INSTRUMENTOS = ['espectro', 'estereo'];
   const FONTES_ROTULOS = ['400 10px "IBM Plex Mono"', '500 10px "IBM Plex Mono"'];
 
   const canvasDecorativo = (doc) => no(doc, 'canvas', { 'aria-hidden': 'true' });
@@ -232,26 +253,26 @@
   function montarPainel(doc, completo, reduzido) {
     const canvases = { onda: canvasDecorativo(doc) };
     const onda = no(doc, 'div', {
-      classe: 'onda', role: 'slider', tabindex: '0', 'aria-label': 'Posição na faixa',
+      classe: 'onda', role: 'slider', tabindex: '0', 'aria-label': T.posicao,
       'aria-valuemin': '0', 'aria-valuemax': '0', 'aria-valuenow': '0',
     }, canvases.onda);
     const painel = no(doc, 'div', { classe: 'painel' }, onda);
     const dd = {}, nivel = {};
     if (completo && !reduzido) {
-      const figuras = INSTRUMENTOS.map(([nome, rotulo]) => {
+      const figuras = INSTRUMENTOS.map((nome) => {
         canvases[nome] = canvasDecorativo(doc);
-        return no(doc, 'figure', { classe: 'inst', 'data-instrumento': nome }, no(doc, 'figcaption', { texto: rotulo }), no(doc, 'div', { classe: 'tela' }, canvases[nome]));
+        return no(doc, 'figure', { classe: 'inst', 'data-instrumento': nome }, no(doc, 'figcaption', { texto: T[nome] }), no(doc, 'div', { classe: 'tela' }, canvases[nome]));
       });
       painel.append(no(doc, 'div', { classe: 'instrumentos' }, ...figuras));
     }
     if (completo) {
-      const itens = LEITURAS.map(([nome, rotulo]) => {
+      const itens = LEITURAS.map((nome) => {
         dd[nome] = no(doc, 'dd', { texto: nome === 'nivel' ? '' : SEM_VALOR });
         if (nome === 'nivel') {
           nivel.barra = doc.createElement('i'); nivel.marca = doc.createElement('b');
           dd[nome].append(no(doc, 'span', { classe: 'nivel' }, nivel.barra, nivel.marca));
         }
-        return no(doc, 'div', { 'data-leitura': nome }, no(doc, 'dt', { texto: rotulo }), dd[nome]);
+        return no(doc, 'div', { 'data-leitura': nome }, no(doc, 'dt', { texto: T[nome] }), dd[nome]);
       });
       painel.append(no(doc, 'dl', { classe: 'leituras' }, ...itens));
     }
@@ -284,7 +305,10 @@
     let ativa = null, ciclo = 0, ultimoQuadro = 0, ultimaEscrita = 0;
 
     const fmtTempo = Analise.formatarTempo;
-    const fmtDb = (v) => (Number.isFinite(v) ? `${Analise.formatarDb(v)} dB` : SEM_VALOR);
+    // Os números do Analise vêm à portuguesa («−13,0»); em inglês a vírgula decimal é um ponto.
+    let ingles = Lingua.atual(doc) === 'en';
+    const numero = (texto) => (ingles ? texto.replace(',', '.') : texto);
+    const fmtDb = (v) => (Number.isFinite(v) ? `${numero(Analise.formatarDb(v))} dB` : SEM_VALOR);
     const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
     // Só toca no DOM quando o valor muda.
     const escreverTexto = (el, texto) => { if (el.textContent !== texto) el.textContent = texto; };
@@ -297,7 +321,7 @@
     function definirEstado(c, estado) {
       c.estado = estado;
       c.art.setAttribute('data-estado', estado);
-      c.play.setAttribute('aria-label', `${estado === 'a-tocar' ? 'Pausar' : 'Ouvir'} ${c.titulo}`);
+      Lingua.definir(c.play, 'aria-label', rotuloPlay(estado === 'a-tocar' ? T.pausar : T.ouvir, c.titulo));
       c.play.replaceChildren(icone(doc, estado === 'a-tocar' ? 'pausa' : 'play'));
       c.play.disabled = estado === 'indisponivel';
     }
@@ -315,7 +339,8 @@
         if (destino === c.art) c.art.setAttribute('tabindex', '-1');
         destino.focus();
       }
-      escreverTexto(c.tempo, estado === 'indisponivel' ? INDISPONIVEL : c.duracao ? fmtTempo(c.duracao) : SEM_TEMPO);
+      if (estado === 'indisponivel') Lingua.definir(c.tempo, 'texto', T.indisponivel);
+      else escreverTexto(c.tempo, c.duracao ? fmtTempo(c.duracao) : SEM_TEMPO);
     }
 
     function abrir(c) {
@@ -382,10 +407,11 @@
 
     function escreverLeituras(c, m) {
       const { dd, nivel } = c.painel;
+      c.painel.medida = m;
       escreverAtributo(nivel.barra, 'style', `width: ${(m.nivel * 100).toFixed(1)}%`);
       escreverAtributo(nivel.marca, 'style', `left: ${(m.marcaNivel * 99).toFixed(1)}%`);
       escreverTexto(dd.pico, fmtDb(m.picoDb)); escreverTexto(dd.rms, fmtDb(m.rmsDb));
-      escreverTexto(dd.lufs, Analise.formatarDb(m.lufs)); escreverTexto(dd.correlacao, Analise.formatarCorrelacao(m.correlacao));
+      escreverTexto(dd.lufs, numero(Analise.formatarDb(m.lufs))); escreverTexto(dd.correlacao, numero(Analise.formatarCorrelacao(m.correlacao)));
     }
 
     // ---- Ciclo de desenho: só enquanto a faixa toca ----
@@ -600,13 +626,32 @@
     const redesenharSeParado = () => { if (ativa && !ciclo) redesenharTudo(ativa); };
     janela.addEventListener('resize', redesenharSeParado);
     if (doc.fonts && doc.fonts.load) Promise.all(FONTES_ROTULOS.map((f) => doc.fonts.load(f))).then(redesenharSeParado, () => {});
+
+    // Ao mudar de língua, os números do painel aberto também mudam: a tocar seria no próximo quadro, mas em pausa não há nenhum.
+    return { aoMudarLingua() { ingles = Lingua.atual(doc) === 'en'; if (ativa && ativa.painel.medida) escreverLeituras(ativa, ativa.painel.medida); } };
   }
 
+  // ---- Língua ----
+
+  // A escolha fica guardada no browser de quem visita. Pode falhar (janela privada, dados bloqueados): então começa em português.
+  const CHAVE_LINGUA = 'lingua';
+  function linguaGuardada(janela) { try { return janela.localStorage.getItem(CHAVE_LINGUA) === 'en' ? 'en' : 'pt'; } catch { return 'pt'; } }
+  function guardarLingua(janela, lingua) { try { janela.localStorage.setItem(CHAVE_LINGUA, lingua); } catch {} }
+
   function iniciar(conteudo, janela = window) {
-    const modelo = preparar(conteudo);
-    montar(janela.document, modelo);
-    ligarLeitor(janela, modelo);
-    janela.document.title = modelo.nome ? `${modelo.nome} — Produção musical` : 'Produção musical';
+    const doc = janela.document, modelo = preparar(conteudo);
+    const porTitulo = () => { doc.title = [modelo.nome, em(T.tituloPagina, Lingua.atual(doc))].filter(Boolean).join(' — '); };
+    Lingua.mudar(doc, linguaGuardada(janela));                   // antes de montar, para tudo nascer já na língua certa
+    montar(doc, modelo);
+    const leitor = ligarLeitor(janela, modelo);
+    porTitulo();
+    doc.querySelector('.lingua').addEventListener('click', () => {
+      const nova = Lingua.atual(doc) === 'en' ? 'pt' : 'en';
+      Lingua.mudar(doc, nova);
+      leitor.aoMudarLingua();
+      porTitulo();
+      guardarLingua(janela, nova);
+    });
   }
 
   const Pagina = { preparar, montar, iniciar, decidirModo, validarOnda, ondaUrl };
