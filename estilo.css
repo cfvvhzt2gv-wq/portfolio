@@ -85,6 +85,11 @@ h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 48px; li
 }
 .antes-depois button[aria-pressed="true"] { background-color: var(--texto); color: var(--fundo); }
 
+/* «Ver mais», no fim de uma categoria: a mesma cápsula do Antes | Depois. */
+.mais { padding-top: 24px; border-top: 1px solid var(--linha); }
+.ver-mais { display: inline-flex; align-items: center; justify-content: center; min-height: var(--alvo); padding: 0 24px; border: 1px solid var(--texto); border-radius: 999px; font-size: 13px; text-decoration: none; }
+.ver-mais:hover { background: var(--texto); color: var(--fundo); }
+
 /* ---- Faixa de vídeo: título por cima, vídeo 16:9 por baixo, play ao centro da capa até ao primeiro play ---- */
 .faixa-video .linha { padding-bottom: 14px; }
 .video { position: relative; margin-bottom: 26px; aspect-ratio: 16 / 9; background: var(--texto); }

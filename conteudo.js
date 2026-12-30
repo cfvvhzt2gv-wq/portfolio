@@ -20,6 +20,9 @@
   No áudio cinematográfico uma faixa pode ser um vídeo: "video" (MP4, até 25 MB) e "capa" (imagem, opcional),
   os dois dentro de audio/cinematografico/.
 
+  Botão «Ver mais»: numa categoria, "verMais" é o endereço que o botão abre (a começar por https://).
+  Para tirar o botão, apaga essa linha; para o pôr noutra categoria, copia-a para lá.
+
   Em cada faixa só o título e o(s) ficheiro(s) são obrigatórios.
   Uma categoria sem faixas não aparece no site.
 */
@@ -37,6 +40,7 @@ window.CONTEUDO = {
   },
   categorias: {
     instrumentais: {
+      verMais: "https://untitled.stream/u/phonsie",
       faixas: [
         { titulo: "Carpe Diem", ficheiro: "audio/instrumentais/carpe diem.mp3" },
         { titulo: "Mixtake", ficheiro: "audio/instrumentais/mixtake.mp3" },

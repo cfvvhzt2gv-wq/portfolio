@@ -73,6 +73,16 @@ test('aceita redes com https://, http:// (qualquer caixa) e sem redes', () => {
 });
 test('uma rede por preencher conta uma só vez', () => { const r = comRede('[https://...]'); assert.equal(r.status, 1); assert.match(r.stdout, /1 problema\(s\) encontrado\(s\)/); });
 
+// O botão «Ver mais» de uma categoria.
+const comVerMais = (url) => { const c = base(); c.categorias.instrumentais.verMais = url; return correr(projeto(comoJs(c))); };
+test('«verMais» tem de ser um endereço web completo', () => {
+  assert.equal(comVerMais('https://exemplo.pt/u/ana').status, 0);
+  for (const url of ['exemplo.pt/u/ana', 'javascript:alert(1)']) {
+    const r = comVerMais(url); assert.equal(r.status, 1, url); assert.match(r.stdout, /O endereço «verMais» de «instrumentais» tem de começar por https:\/\//, url); assert.match(r.stdout, /1 problema\(s\) encontrado\(s\)/);
+  }
+});
+test('um «verMais» por preencher conta uma só vez', () => { const r = comVerMais('[https://...]'); assert.equal(r.status, 1); assert.match(r.stdout, /1 problema\(s\) encontrado\(s\)/); });
+
 // M6.6: singular na linha de sucesso.
 test('linha de sucesso no singular com uma faixa e um ficheiro', () => {
   const c = base(); delete c.categorias.mistura; delete c.categorias.cinematografico;

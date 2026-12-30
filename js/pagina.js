@@ -20,6 +20,9 @@
   // Texto sem espaços nas pontas; números valem (o ano pode ser 2026 ou "2026"); o resto é vazio.
   const comoTexto = (v) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
 
+  // Só ligações web: sem esquema seria um link relativo partido, e javascript: seria perigoso.
+  const eLigacaoWeb = (url) => /^https?:\/\//i.test(url);
+
   // A faixa pronta a mostrar, ou null se faltar o título ou algum ficheiro.
   function lerFaixa(def, bruta) {
     const titulo = comoTexto(bruta.titulo);
@@ -43,9 +46,10 @@
       if (faixa) faixas.push({ id: `${def.id}-${faixas.length}`, ...faixa });
     }
     if (!faixas.length) return null;
+    const verMais = comoTexto(bruta.verMais);
     return {
       id: def.id, numero, nome: def.nome, contador: `${faixas.length} ${def.unidade[faixas.length === 1 ? 0 : 1]}`,
-      descricao: comoTexto(bruta.descricao) || null, faixas,
+      descricao: comoTexto(bruta.descricao) || null, faixas, verMais: eLigacaoWeb(verMais) ? verMais : null,
     };
   }
 
@@ -70,7 +74,7 @@
       nome: comoTexto(c.nome),
       local: comoTexto(c.local) || null,
       email: comoTexto(contacto.email) || null,
-      redes: lista(contacto.redes).map(objeto).map((r) => ({ nome: comoTexto(r.nome), url: comoTexto(r.url) })).filter((r) => r.nome && /^https?:\/\//i.test(r.url)),   // só ligações web: sem esquema seria um link relativo partido, e javascript: seria perigoso
+      redes: lista(contacto.redes).map(objeto).map((r) => ({ nome: comoTexto(r.nome), url: comoTexto(r.url) })).filter((r) => r.nome && eLigacaoWeb(r.url)),
       categorias,
       sobre: lerSobre(c.sobre),
     };
@@ -153,13 +157,19 @@
         no(doc, 'span', { classe: 'tempo', texto: SEM_TEMPO })));
   }
 
+  // O botão «Ver mais» no fim de uma categoria: abre noutro separador, para o site (e o que estiver a tocar) ficar aberto.
+  function montarVerMais(doc, c) {
+    return no(doc, 'div', { classe: 'mais' },
+      no(doc, 'a', { classe: 'ver-mais', href: c.verMais, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Ver mais: ${c.nome} (abre noutro separador)`, texto: 'Ver mais' }));
+  }
+
   function montarCategoria(doc, c) {
     return no(doc, 'section', { classe: 'categoria', id: c.id, 'data-categoria': c.id },
       no(doc, 'div', { classe: 'categoria-cab' },
         no(doc, 'p', { classe: 'num', texto: c.numero }),
         no(doc, 'h2', { texto: c.nome }),
         c.descricao && no(doc, 'p', { classe: 'descricao', texto: c.descricao })),
-      no(doc, 'div', { classe: 'categoria-corpo' }, ...c.faixas.map((f) => montarFaixa(doc, f))));
+      no(doc, 'div', { classe: 'categoria-corpo' }, ...c.faixas.map((f) => montarFaixa(doc, f)), c.verMais && montarVerMais(doc, c)));
   }
 
   function montarSobre(doc, sobre) {

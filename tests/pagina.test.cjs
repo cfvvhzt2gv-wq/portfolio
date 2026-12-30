@@ -119,6 +119,22 @@ test('R2: só se mostram links de redes com http(s); javascript: e endereços se
     assert.equal(await page.locator('.redes a').count(), 0); assert.equal(await page.locator('a[href^="javascript:"]').count(), 0); assert.equal(await page.locator('.redes').count(), 0);
   });
 });
+test('«verMais»: botão no fim da categoria, que abre a ligação noutro separador, só onde existe', () => {
+  const c = base(), url = 'https://exemplo.pt/u/ana'; c.categorias.instrumentais.verMais = url;
+  return comPagina({ conteudo: comoJs(c) }, async (page) => {
+    assert.equal(await page.locator('.ver-mais').count(), 1);
+    const botao = page.locator('#instrumentais .categoria-corpo > :last-child .ver-mais');
+    assert.equal((await botao.textContent()).trim(), 'Ver mais'); assert.equal(await botao.getAttribute('href'), url);
+    assert.equal(await botao.getAttribute('target'), '_blank'); assert.equal(await botao.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await botao.getAttribute('aria-label'), /^Ver mais/);
+    const r = await botao.boundingBox(); assert.ok(r.width >= 44 && r.height >= 44, `${r.width} × ${r.height}`);
+  });
+});
+test('«verMais»: sem http(s) não há botão', () => {
+  const verMais = (v) => P.preparar({ nome: 'N', categorias: { instrumentais: { verMais: v, faixas: [{ titulo: 'T', ficheiro: 'a.mp3' }] } } }).categorias[0].verMais;
+  assert.equal(verMais(' https://exemplo.pt/x '), 'https://exemplo.pt/x');
+  for (const mau of ['javascript:alert(1)', 'exemplo.pt/x', '', undefined, 5]) assert.equal(verMais(mau), null, String(mau));
+});
 test('R5: apagar a linha de um campo opcional do conteudo.js real nunca faz desaparecer uma faixa', () => {
   const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
   const linhas = fs.readFileSync(path.join(__dirname, '..', 'conteudo.js'), 'utf8').split('\n');

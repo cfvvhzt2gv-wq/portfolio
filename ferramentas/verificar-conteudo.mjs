@@ -77,6 +77,7 @@ function validarCategorias(conteudo, problemas) {
 }
 
 const eMarcador = (texto) => texto.startsWith('[') && texto.endsWith(']');
+const eLigacaoWeb = (texto) => /^https?:\/\//i.test(texto);
 
 // O que está errado num caminho de áudio, ou null. O site publicado só leva a pasta audio/, e o endereço do MP3 é o próprio caminho.
 const EXTENSOES = {
@@ -111,10 +112,19 @@ function verificarRedes(conteudo, problemas) {
   if (!Array.isArray(redes)) return;
   redes.forEach((bruta, i) => {
     const rede = objeto(bruta), url = textoPreenchido(rede.url) ? rede.url.trim() : '';
-    if (!url || eMarcador(url) || /^https?:\/\//i.test(url)) return;
+    if (!url || eMarcador(url) || eLigacaoWeb(url)) return;
     const nome = textoPreenchido(rede.nome) ? rede.nome.trim() : `rede ${i + 1}`;
     problemas.push(`A ligação da rede «${nome}» tem de começar por https:// (por exemplo https://instagram.com/o-teu-nome); agora está «${url}».`);
   });
+}
+
+// O endereço do botão «Ver mais» de uma categoria segue a mesma regra.
+function verificarVerMais(conteudo, problemas) {
+  for (const [chave, categoria] of Object.entries(objeto(conteudo.categorias))) {
+    const { verMais } = objeto(categoria), url = textoPreenchido(verMais) ? verMais.trim() : '';
+    if (!url || eMarcador(url) || eLigacaoWeb(url)) continue;
+    problemas.push(`O endereço «verMais» de «${chave}» tem de começar por https://; agora está «${url}».`);
+  }
 }
 
 function verificar(raiz) {
@@ -124,6 +134,7 @@ function verificar(raiz) {
   procurarMarcadores(conteudo, '', problemas);
   const { ficheiros, faixas } = validarCategorias(conteudo, problemas);
   verificarRedes(conteudo, problemas);
+  verificarVerMais(conteudo, problemas);
   verificarFicheiros(raiz, ficheiros, problemas);
   return { problemas, faixas, ficheiros: ficheiros.length };
 }
