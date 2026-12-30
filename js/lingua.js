@@ -19,8 +19,8 @@
     posicao: { pt: 'Posição na faixa', en: 'Position in the track' },
     nivel: { pt: 'Nível', en: 'Level' }, pico: { pt: 'Pico', en: 'Peak' }, rms: { pt: 'RMS', en: 'RMS' }, lufs: { pt: 'LUFS', en: 'LUFS' }, correlacao: { pt: 'Correlação', en: 'Correlation' },
     espectro: { pt: 'Espectro', en: 'Spectrum' }, estereo: { pt: 'Campo estéreo', en: 'Stereo field' },
-    // O botão mostra a língua para onde se vai, escrita nessa língua (e com o «lang» dela, para os leitores de ecrã a lerem bem).
-    botao: { pt: 'English', en: 'Português' }, botaoRotulo: { pt: 'Switch to English', en: 'Mudar para português' }, botaoLang: { pt: 'en', en: 'pt-PT' },
+    // O interruptor das bandeiras: para um leitor de ecrã é «Site em inglês», ligado ou desligado.
+    interruptor: { pt: 'Site em inglês', en: 'Site in English' }, interruptorLigado: { pt: 'false', en: 'true' },
   };
 
   // ---- Pares (puro) ----

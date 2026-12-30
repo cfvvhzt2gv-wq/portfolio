@@ -134,6 +134,25 @@
     return svg;
   }
 
+  // As bandeiras do interruptor da língua, só a preto e branco (30 × 20): [etiqueta, atributos], de trás para a frente.
+  const PRETO = 'var(--texto)', BRANCO = 'var(--fundo)';
+  const DIAGONAIS = 'M0 0L30 20M30 0L0 20', CRUZ = 'M15 0V20M0 10H30';
+  const BANDEIRAS = {
+    pt: [['path', { d: 'M0 0H30V20H0z', fill: BRANCO }], ['path', { d: 'M0 0H12V20H0z', fill: PRETO }],
+      ['circle', { cx: 12, cy: 10, r: 4.8, fill: BRANCO, stroke: PRETO, 'stroke-width': 1.4 }], ['path', { d: 'M9.8 7.2H14.2V10.6A2.2 2.4 0 0 1 9.8 10.6z', fill: PRETO }]],
+    en: [['path', { d: 'M0 0H30V20H0z', fill: PRETO }], ['path', { d: DIAGONAIS, stroke: BRANCO, 'stroke-width': 4.4 }], ['path', { d: DIAGONAIS, stroke: PRETO, 'stroke-width': 1.4 }],
+      ['path', { d: CRUZ, stroke: BRANCO, 'stroke-width': 7 }], ['path', { d: CRUZ, stroke: PRETO, 'stroke-width': 3.8 }]],
+  };
+  function bandeira(doc, lingua) {
+    const criar = (etiqueta, atributos, ...filhos) => {
+      const e = doc.createElementNS(NS_SVG, etiqueta);
+      for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+      e.append(...filhos);
+      return e;
+    };
+    return criar('svg', { class: 'bandeira', 'data-bandeira': lingua, viewBox: '0 0 30 20', 'aria-hidden': 'true' }, ...BANDEIRAS[lingua].map(([etiqueta, atributos]) => criar(etiqueta, atributos)));
+  }
+
   function montarAntesDepois(doc) {
     const botao = (versao) => no(doc, 'button', { type: 'button', 'data-versao': versao, 'aria-pressed': String(versao === 'depois'), texto: T[versao] });
     return no(doc, 'div', { classe: 'antes-depois', role: 'group', 'aria-label': T.comparar }, botao('antes'), botao('depois'));
@@ -218,13 +237,13 @@
         no(doc, 'span', { classe: 'direitos', texto: direitos })));
   }
 
-  // Os textos que já vêm no index.html (em português, para quem não tem JavaScript) e o botão da língua, que só existe com ele.
+  // Os textos que já vêm no index.html (em português, para quem não tem JavaScript) e o interruptor da língua, que só existe com ele.
   function montarCabecalho(doc) {
     const cabecalho = doc.querySelector('.cabecalho'), [topo1, topo2] = doc.querySelectorAll('.topo h1 span, .topo h1 em');
     Lingua.definir(topo1, 'texto', T.topo1); Lingua.definir(topo2, 'texto', T.topo2);
     Lingua.definir(cabecalho.querySelector('nav'), 'aria-label', T.navPrincipal); Lingua.definir(doc.getElementById('trabalhos'), 'aria-label', T.navCategorias);
     for (const a of cabecalho.querySelectorAll('nav a[href^="#"]')) Lingua.definir(a, 'texto', T[a.getAttribute('href').slice(1)]);
-    cabecalho.append(no(doc, 'button', { classe: 'lingua', type: 'button', lang: T.botaoLang, 'aria-label': T.botaoRotulo, texto: T.botao }));
+    cabecalho.append(no(doc, 'button', { classe: 'lingua', type: 'button', role: 'switch', 'aria-checked': T.interruptorLigado, 'aria-label': T.interruptor }, bandeira(doc, 'pt'), bandeira(doc, 'en')));
   }
 
   function montar(doc, m) {

@@ -1,5 +1,5 @@
 // tests/lingua.test.cjs
-// O botão do topo muda o site todo entre português e inglês, sem recarregar a página nem parar a música.
+// O interruptor do topo (duas bandeiras) muda o site todo entre português e inglês, sem recarregar a página nem parar a música.
 const test = require('node:test'), assert = require('node:assert/strict');
 const P = require('../js/pagina.js'), { TEXTOS } = require('../js/lingua.js');
 const { base, comoJs } = require('./apoio/conteudo.cjs'), { comPagina } = require('./apoio/navegador.cjs'), { faixasTeste } = require('./apoio/sinal.cjs');
@@ -15,7 +15,7 @@ function bilingue() {
   cinematografico.descricaoIngles = 'Test projects.'; Object.assign(cinematografico.faixas[0], { tituloIngles: 'Project', tipoIngles: 'Short film' });
   return c;
 }
-const PORTUGUES = /ção|ções|Portugu[eê]s\b.{2}|Lisboa|Primeira|Artista|Faixa|Projeto|Trabalhos|Sobre|Contacto|Antes|Depois|Ouvir|Pausar|Ver mais|Nível|Espectro|Campo|Posição|Conservatório|teste|separador|\bpor\b/i;   // sem distinguir maiúsculas: alguns rótulos aparecem todos em maiúsculas
+const PORTUGUES = /ção|ções|inglês|Lisboa|Primeira|Artista|Faixa|Projeto|Trabalhos|Sobre|Contacto|Antes|Depois|Ouvir|Pausar|Ver mais|Nível|Espectro|Campo|Posição|Conservatório|teste|separador|\bpor\b/i;   // sem distinguir maiúsculas: alguns rótulos aparecem todos em maiúsculas
 
 // Tudo o que se lê ou se ouve num leitor de ecrã: textos, nomes acessíveis, título do separador e língua da página.
 const tudo = (page) => page.evaluate(() => ({
@@ -39,12 +39,13 @@ test('preparar: um campo com «Ingles» dá um par; sem ele, o texto fica igual 
 });
 test('o botão muda o site todo para inglês e de volta, sem deixar nada na outra língua', () => comPagina({ conteudo: comoJs(bilingue()), ficheiros: faixasTeste() }, async (page, { erros }) => {
   await page.waitForTimeout(300);
-  const antes = await tudo(page); assert.equal(antes.lingua, 'pt-PT'); assert.equal((await page.textContent('.lingua')).trim(), 'English');
+  const antes = await tudo(page); assert.equal(antes.lingua, 'pt-PT');
+  const ligado = () => page.locator('.lingua[role="switch"]').getAttribute('aria-checked');
+  assert.equal(await ligado(), 'false'); assert.deepEqual(await page.$$eval('.lingua svg', (s) => s.map((e) => e.dataset.bandeira)), ['pt', 'en']);
   await mudar(page);
   const en = await tudo(page); assert.equal(en.lingua, 'en'); assert.equal(en.titulo, 'Ana Teste — Music production');
-  assert.equal((await page.textContent('.lingua')).trim(), 'Português');
-  const semBotao = (s) => s.replace('Português', '').replace('Mudar para português', '').replaceAll('Ana Teste', '');
-  for (const s of [en.texto, ...en.rotulos]) assert.doesNotMatch(semBotao(s), PORTUGUES);
+  assert.equal(await ligado(), 'true');
+  for (const s of [en.texto, ...en.rotulos]) assert.doesNotMatch(s.replaceAll('Ana Teste', ''), PORTUGUES);
   for (const s of ['Work', 'About', 'Contact', 'Music', 'production', 'by Ana Teste', 'LISBON, PORTUGAL', 'Instrumentals', 'Mixing and mastering', 'Before', 'After', 'See more', 'Artist — Track', 'EDUCATION', 'Mastering']) assert.ok(en.texto.includes(s), `falta «${s}»`);
   await mudar(page); assert.deepEqual(await tudo(page), antes); assert.deepEqual(erros, []);
 }));
