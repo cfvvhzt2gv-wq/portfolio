@@ -10,7 +10,7 @@
     navPrincipal: { pt: 'Principal', en: 'Main' }, navCategorias: { pt: 'Categorias', en: 'Categories' },
     instrumentais: { pt: 'Instrumentais', en: 'Instrumentals' },
     mistura: { pt: 'Mistura e masterização', en: 'Mixing and mastering' },
-    cinematografico: { pt: 'Áudio cinematográfico', en: 'Audio for film' },
+    cinematografico: { pt: 'Áudio cinematográfico', en: 'Cinematic audio' },
     daws: { pt: 'DAWs', en: 'DAWs' }, formacao: { pt: 'Formação', en: 'Education' }, tecnicas: { pt: 'Técnicas', en: 'Techniques' },
     ouvir: { pt: 'Ouvir', en: 'Play' }, pausar: { pt: 'Pausar', en: 'Pause' }, ver: { pt: 'Ver', en: 'Watch' },
     antes: { pt: 'Antes', en: 'Before' }, depois: { pt: 'Depois', en: 'After' }, comparar: { pt: 'Comparar versões', en: 'Compare versions' },
